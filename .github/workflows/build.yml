@@ -1,0 +1,24 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o SceneFinder.zip -d src
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - name: Download AI model
+        run: |
+          B=https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main
+          A=src/app/src/main/assets
+          mkdir -p $A
+          curl -fL $B/onnx/vision_model_fp16.onnx -o $A/vision.onnx
+          curl -fL $B/onnx/text_model_quantized.onnx -o $A/text.onnx
+          curl -fL $B/vocab.json -o $A/vocab.json
+          curl -fL $B/merges.txt -o $A/merges.txt
+      - run: gradle -p src assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: SceneFinder-apk, path: src/app/build/outputs/apk/debug/*.apk }
